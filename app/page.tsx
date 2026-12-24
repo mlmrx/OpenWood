@@ -94,7 +94,7 @@ export default function Home() {
       <section className="bill">
         <div className="billing"><i/> OpenWood original</div>
         <h1>Dead Air</h1>
-        <div className="facts">Mystery thriller <b/> 1m 32s <b/> Pilot animatic <span>TV-14</span></div>
+        <div className="facts">Mystery thriller <b/> 1m 32s <b/> Animated short <span>TV-14</span></div>
         <p>Twelve minutes before a bridge collapses, Mara hears the emergency broadcast. The voice on the radio is hers.</p>
         <div className="tickets">
           <Link href={`/watch/dead-air?t=${resume}`}><Play fill="currentColor"/>{resume ? 'Resume ' + clock(resume) : 'Watch pilot'}</Link>

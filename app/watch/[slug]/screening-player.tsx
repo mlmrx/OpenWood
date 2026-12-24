@@ -1,6 +1,7 @@
 'use client';
 
 import { progressKey, resumeAt } from '@/lib/pilot';
+import cues from '@/lib/pilot-cues.json';
 
 const endings: Record<string, string> = {
   'trace-signal': 'Mara follows the cable under the floor. It ends in a baby monitor. Through the static, a little girl asks, “Dad, is that me when I grow up?”',
@@ -295,13 +296,14 @@ export function ScreeningPlayer({ slug, title, logline, posterUrl, mediaUrl, asp
       && trigger.atSeconds > 0
       && currentTime >= trigger.atSeconds;
     if (!authoredTimeReached && !authoredEndReached && !authoredFallbackReached) return;
+    if (mediaUrl === '/dead-air.mp4' && currentTime < playbackDuration) return;
     const promptId = audiencePulse.prompt.id;
     const revealTimer = window.setTimeout(() => {
       autoOpenedPromptRef.current = promptId;
       openStoryDoor(undefined, 'Story Door is open. The screening continues while you choose.');
     }, 0);
     return () => window.clearTimeout(revealTimer);
-  }, [audiencePulse, currentTime, openStoryDoor, playbackDuration]);
+  }, [audiencePulse, currentTime, mediaUrl, openStoryDoor, playbackDuration]);
 
   useEffect(() => {
     if (!storyDoorOpen) return;
@@ -378,7 +380,8 @@ export function ScreeningPlayer({ slug, title, logline, posterUrl, mediaUrl, asp
     setNote(''); setNoteOpen(false);
   }
 
-  const pilot = productionId === 'prj_dead_air' && !mediaUrl;
+  const pilot = mediaUrl === '/dead-air.mp4';
+  const subtitle = pilot ? cues.find(([a,b]) => currentTime >= Number(a) && currentTime < Number(b))?.[2] : activeChapter?.caption;
   useEffect(() => {
     if (!pilot) return;
     const start = new URLSearchParams(window.location.search).get('t');
@@ -438,7 +441,7 @@ export function ScreeningPlayer({ slug, title, logline, posterUrl, mediaUrl, asp
             ) : pilot ? <div className="picture-image" style={{backgroundImage: `url(/scene-${chapterIndex}.webp)`, backgroundPosition:'center', filter:'none'}}/> : <div className="picture-image" style={{ backgroundPosition: visualPosition, transform: `scale(${visualScale})` }} />}
             {!mediaUrl ? <><div className={`picture-shade shade-${chapterIndex % 4}`} /><div className="chapter-slate"><span>{String(chapterIndex + 1).padStart(2, '0')}</span><p>{activeChapter?.label ?? 'Private screening'}</p></div></> : null}
             {mediaError ? <div className="media-error" role="alert"><AlertTriangle /><strong>Master playback unavailable</strong><span>{mediaError}</span></div> : null}
-            {captions && activeChapter?.caption ? <p className="screen-caption">{activeChapter.caption}</p> : null}
+            {captions && subtitle ? <p className="screen-caption">{subtitle}</p> : null}
             {!playing && currentTime < playbackDuration && (currentTime === 0 || pilot) ? <button className="center-play" onClick={play} aria-label="Begin screening"><CirclePlay /><span>{currentTime ? 'Play from ' + timecode(currentTime).slice(3,8) : 'Begin screening'}</span></button> : null}
             {!playing && currentTime >= playbackDuration ? <button className="center-play" onClick={() => { seek(0); play(); }} aria-label="Replay screening"><RotateCcw /><span>Replay screening</span></button> : null}
             <div className={`player-controls ${controlsVisible || !playing ? 'visible' : ''}`}>
@@ -456,7 +459,7 @@ export function ScreeningPlayer({ slug, title, logline, posterUrl, mediaUrl, asp
               </div>
             </div>
           </div>
-          <div className="screening-context"><div><p className="kicker">{mediaUrl ? 'Now screening · cleared video master' : 'Storyboard room · interactive animatic'}</p><h1>{title}</h1><p>{logline}</p></div><div><span>{aspectRatio}</span><span>24 fps timecode</span><span>{mediaUrl ? 'Real uploaded master' : 'Key-art previs · synthesized room tone'}</span></div></div>
+          <div className="screening-context"><div><p className="kicker">{pilot ? 'Episode 01 · 11:59' : mediaUrl ? 'Now screening · cleared video master' : 'Storyboard room · interactive animatic'}</p><h1>{title}</h1><p>{logline}</p></div><div><span>{aspectRatio}</span><span>24 fps timecode</span><span>{pilot ? 'Animated short · synthetic cast' : mediaUrl ? 'Real uploaded master' : 'Key-art previs · synthesized room tone'}</span></div></div>
         </section>
 
         <aside className="screening-sidebar">

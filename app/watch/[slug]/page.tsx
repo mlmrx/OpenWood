@@ -42,5 +42,6 @@ export default async function WatchPage({ params }: { params: Promise<{ slug: st
   const duration = typeof timeline?.content.durationMs === 'number' ? timeline.content.durationMs / 1000 : 92;
   const video = playback?.video ?? null;
   const posterUrl = playback?.poster ? `/api/assets/${playback.poster.id}` : bundle.project.posterUrl ?? '/og.png';
-  return <ScreeningPlayer slug={slug} title={bundle.project.title} logline={bundle.project.logline} posterUrl={posterUrl} mediaUrl={video ? `/api/assets/${video.id}` : null} aspectRatio={bundle.project.aspectRatio} duration={duration} chapters={chapters} episodes={bundle.episodes.map((episode) => ({ number: episode.number, title: episode.title, status: episode.status }))} productionId={bundle.project.id} />;
+  const pilot = bundle.project.id === 'prj_dead_air' && !video;
+  return <ScreeningPlayer slug={slug} title={bundle.project.title} logline={bundle.project.logline} posterUrl={pilot ? '/pilot-cover.webp' : posterUrl} mediaUrl={video ? `/api/assets/${video.id}` : pilot ? '/dead-air.mp4' : null} aspectRatio={bundle.project.aspectRatio} duration={duration} chapters={chapters} episodes={bundle.episodes.map((episode) => ({ number: episode.number, title: episode.title, status: episode.status }))} productionId={bundle.project.id} />;
 }
