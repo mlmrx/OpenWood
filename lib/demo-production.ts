@@ -1,3 +1,4 @@
+import { pilotBeats } from './pilot';
 import type { ArtifactKind, EpisodeRecord, ProjectRecord } from '@/lib/domain/types';
 
 export const DEMO_PROJECT: ProjectRecord = {
@@ -31,17 +32,6 @@ export const DEMO_EPISODES: EpisodeRecord[] = [
   { id: 'ep_da_07', projectId: DEMO_PROJECT.id, number: 7, title: 'The Last Listener', logline: 'Mara and Elias race to identify the only person outside the signal’s loop.', status: 'bible', durationSec: 90, hook: 'One apartment window stays dark while every radio screams.', cliffhanger: 'The last listener is Mara’s missing mother.' },
   { id: 'ep_da_08', projectId: DEMO_PROJECT.id, number: 8, title: 'Goodnight, Port Cale', logline: 'Mara must choose between saving the city and erasing the life that led her to the microphone.', status: 'bible', durationSec: 96, hook: 'Future Mara begins the final broadcast.', cliffhanger: 'At midnight, a child in 1998 hears Mara’s voice.', },
 ];
-
-const pilotBeats = [
-  { at: 0, duration: 8, label: 'Cold open', action: 'Storm over Port Cale. The station’s red beacon cuts the fog.', caption: '[THUNDER ROLLS]' },
-  { at: 8, duration: 11, label: 'Ordinary world', action: 'Mara seals the final archive box and kills the studio lights.', caption: 'MARA: Last box. Last night.' },
-  { at: 19, duration: 13, label: 'Inciting signal', action: 'A disconnected console crackles alive. LINE 3 glows red.', caption: '[RADIO STATIC]' },
-  { at: 32, duration: 15, label: 'Impossible news', action: 'The broadcast reports the Northspan bridge collapse twelve minutes early.', caption: 'BROADCAST: Multiple vehicles are in the water.' },
-  { at: 47, duration: 17, label: 'Personal stakes', action: 'Mara calls Elias. Wind and highway noise answer behind him.', caption: 'MARA: Get off the bridge. Now.' },
-  { at: 64, duration: 15, label: 'Recognition', action: 'The announcer gasps between words. Mara recognizes her own breathing pattern.', caption: 'MARA: That’s me.' },
-  { at: 79, duration: 7, label: 'Power cut', action: 'Every light dies except the red key for LINE 3.', caption: '[POWER FAILS]' },
-  { at: 86, duration: 6, label: 'Cliffhanger', action: 'The future voice leans close to the microphone.', caption: 'VOICE: Whatever happens, don’t let Elias answer.' },
-] as const;
 
 const shotBlueprints = [
   ['1A', 'Extreme wide', '24mm', 'Locked', 'Storm reveal of the cliff station', 4],

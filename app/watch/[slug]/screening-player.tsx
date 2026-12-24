@@ -1,5 +1,13 @@
 'use client';
 
+import { progressKey, resumeAt } from '@/lib/pilot';
+
+const endings: Record<string, string> = {
+  'trace-signal': 'Mara follows the cable under the floor. It ends in a baby monitor. Through the static, a little girl asks, “Dad, is that me when I grow up?”',
+  'find-elias': 'Elias is waiting outside the station, barefoot. Mara holds out the phone. From the bridge, his voice says, “Whatever he tells you, count his fingers.”',
+  'air-warning': 'Every driver on Northspan brakes. The bridge holds. Then a child calls the station. “Can you do yesterday? My mum was on that bus.”',
+};
+
 import Link from 'next/link';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
@@ -370,6 +378,26 @@ export function ScreeningPlayer({ slug, title, logline, posterUrl, mediaUrl, asp
     setNote(''); setNoteOpen(false);
   }
 
+  const pilot = productionId === 'prj_dead_air' && !mediaUrl;
+  useEffect(() => {
+    if (!pilot) return;
+    const start = new URLSearchParams(window.location.search).get('t');
+    const offset = start === null ? resumeAt() : Number(start);
+    if (offset > 0 && offset < playbackDuration) {
+      const frame = requestAnimationFrame(() => seek(offset));
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [pilot, playbackDuration, seek]);
+
+  const second = Math.floor(currentTime);
+  useEffect(() => {
+    if (!pilot || (!playing && second < playbackDuration)) return;
+    try {
+      if (second >= playbackDuration) localStorage.removeItem(progressKey);
+      else localStorage.setItem(progressKey, String(second));
+    } catch { /* Playback works without storage. */ }
+  }, [pilot, second, playing, playbackDuration]);
+  const ending = pilot && audiencePulse?.selectedOptionId ? endings[audiencePulse.selectedOptionId] : null;
   const visualPosition = ['65% 50%', '72% 48%', '58% 45%', '80% 42%', '66% 60%', '75% 52%', '62% 38%', '70% 55%'][chapterIndex % 8];
   const visualScale = 1.02 + (chapterIndex % 4) * .045;
   const hasAudienceSignal = Boolean(audiencePulse?.selectedOptionId);
@@ -407,11 +435,11 @@ export function ScreeningPlayer({ slug, title, logline, posterUrl, mediaUrl, asp
                 onPause={() => setPlaying(false)}
                 onEnded={() => { setPlaying(false); setCurrentTime(playbackDuration); }}
               ><track kind="captions" src={`/api/projects/${productionId}/captions`} srcLang="en" label="English" /></video>
-            ) : <div className="picture-image" style={{ backgroundPosition: visualPosition, transform: `scale(${visualScale})` }} />}
+            ) : pilot ? <div className="picture-image" style={{backgroundImage: `url(/scene-${chapterIndex}.webp)`, backgroundPosition:'center', filter:'none'}}/> : <div className="picture-image" style={{ backgroundPosition: visualPosition, transform: `scale(${visualScale})` }} />}
             {!mediaUrl ? <><div className={`picture-shade shade-${chapterIndex % 4}`} /><div className="chapter-slate"><span>{String(chapterIndex + 1).padStart(2, '0')}</span><p>{activeChapter?.label ?? 'Private screening'}</p></div></> : null}
             {mediaError ? <div className="media-error" role="alert"><AlertTriangle /><strong>Master playback unavailable</strong><span>{mediaError}</span></div> : null}
             {captions && activeChapter?.caption ? <p className="screen-caption">{activeChapter.caption}</p> : null}
-            {!playing && currentTime === 0 ? <button className="center-play" onClick={play} aria-label="Begin screening"><CirclePlay /><span>Begin screening</span></button> : null}
+            {!playing && currentTime < playbackDuration && (currentTime === 0 || pilot) ? <button className="center-play" onClick={play} aria-label="Begin screening"><CirclePlay /><span>{currentTime ? 'Play from ' + timecode(currentTime).slice(3,8) : 'Begin screening'}</span></button> : null}
             {!playing && currentTime >= playbackDuration ? <button className="center-play" onClick={() => { seek(0); play(); }} aria-label="Replay screening"><RotateCcw /><span>Replay screening</span></button> : null}
             <div className={`player-controls ${controlsVisible || !playing ? 'visible' : ''}`}>
               <input aria-label="Screening position" type="range" min="0" max={playbackDuration} step="0.04" value={currentTime} onChange={(event) => seek(Number(event.target.value))} />
@@ -503,7 +531,7 @@ export function ScreeningPlayer({ slug, title, logline, posterUrl, mediaUrl, asp
         {storyDoorError ? <p className="story-door-error" role="alert"><AlertTriangle aria-hidden="true" /> {storyDoorError}</p> : null}
         <footer className="story-door-footer">
           {hasAudienceSignal ? <div className="story-door-tally"><UsersRound aria-hidden="true" /><p><strong>Live audience direction</strong><span>Based on {totalSignalLabel}. Percentages are rounded; your latest choice is included.</span></p></div> : <p className="story-door-private">{audiencePulse.prompt.status === 'open' ? 'Choose first to reveal the audience direction. No tally is shown before your signal.' : 'This Story Door closed before this browser recorded a signal.'}</p>}
-          <p className="story-door-promise"><span>What happens next</span>{audiencePulse.prompt.promise}</p>
+          <p className="story-door-promise" aria-live="polite"><span>{ending ? 'Your alternate ending · outside canon' : 'What happens next'}</span>{ending || audiencePulse.prompt.promise}</p>
         </footer>
       </dialog> : null}
 

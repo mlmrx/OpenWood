@@ -3,38 +3,15 @@
 import Link from 'next/link';
 import { useEffect, useState, type SubmitEvent } from 'react';
 import type { ProjectRecord } from '@/lib/domain/types';
-import {
-  Aperture,
-  ArrowUpRight,
-  AudioLines,
-  ChevronRight,
-  CirclePlay,
-  Clock3,
-  Film,
-  Flame,
-  Gauge,
-  Library,
-  Menu,
-  MessageSquareText,
-  Sparkles,
-  UsersRound,
-} from 'lucide-react';
+import { ArrowUpRight, AudioLines, Play, Plus, ChevronLeft, ChevronRight, Clapperboard, X, Settings2 } from 'lucide-react';
+import { useRef } from 'react';
+import { pilotBeats, resumeAt, scenes } from '@/lib/pilot';
+import '@fontsource/anton/latin-400.css';
+import './marquee.css';
 
-const stages = [
-  { label: 'Story room', state: 'approved', detail: '8 episodes' },
-  { label: 'Screenplay', state: 'approved', detail: 'Revision 7' },
-  { label: 'Shot design', state: 'approved', detail: '19 planned shots' },
-  { label: 'Asset intake', state: 'active', detail: 'Rights-gated' },
-  { label: 'Picture lock', state: 'queued', detail: 'QC required' },
-];
-
-const agents = [
-  { initials: 'EP', name: 'Sera', role: 'Executive producer', color: '#d7a15a' },
-  { initials: 'SR', name: 'Marlowe', role: 'Showrunner', color: '#8c6f59' },
-  { initials: 'CR', name: 'Cass', role: 'Audience dramaturg', color: '#be6f52' },
-  { initials: 'DP', name: 'Luca', role: 'Cinematographer', color: '#62768f' },
-  { initials: 'ED', name: 'June', role: 'Picture editor', color: '#6f7f64' },
-];
+function clock(seconds: number) {
+  return [Math.floor(seconds / 60), seconds % 60].map(v => String(v).padStart(2, '0')).join(':');
+}
 
 export default function Home() {
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
@@ -42,7 +19,25 @@ export default function Home() {
   const [title, setTitle] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [formMessage, setFormMessage] = useState('');
-  const [menuOpen, setMenuOpen] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  const [resume, setResume] = useState(0);
+  function slide(direction: number) {
+    const row = strip.current;
+    if (row) row.scrollBy({ left: direction * row.clientWidth * .85 });
+  }
+
+  useEffect(() => {
+    const refresh = () => setResume(resumeAt());
+    const frame = requestAnimationFrame(refresh);
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('pageshow', refresh);
+      window.removeEventListener('storage', refresh);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -89,71 +84,40 @@ export default function Home() {
   }
 
   return (
-    <main className="site-canvas">
-      <header className="studio-header">
-        <a className="brand-lockup" href="#top" aria-label="OpenWood home">
-          <span className="brand-mark" aria-hidden="true"><span /><span /></span>
-          <span>OPENWOOD</span>
-        </a>
-        <nav className={`studio-nav ${menuOpen ? 'menu-open' : ''}`} aria-label="Primary navigation">
-          <a className="active" href="#studio">Studio</a>
-          <a href="#slate">Slate</a>
-          <a href="#company">Company</a>
-          <a href="#theater">Theater</a>
-        </nav>
-        <div className="header-actions">
-          <a className="quiet-action" href="#agents"><UsersRound /> Ensemble</a>
-          <a className="primary-action" href="#brief">Start a production <ArrowUpRight /></a>
-          <button className="menu-action" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)} type="button"><Menu /></button>
-        </div>
+    <main className="cinema" id="home">
+      <header className="mast">
+        <a href="#home" className="wordmark"><AudioLines/>OPENWOOD</a>
+        <nav><a href="#home">Theater</a><a href="#scenes">Scenes</a><a href="#slate">My studio</a></nav>
+        <Link href="/settings/providers" aria-label="Provider settings"><Settings2 size={20}/></Link>
+        <button onClick={() => dialog.current?.showModal()}><Plus size={17}/>New production</button>
       </header>
-
-      <div className="studio-shell" id="studio">
-        <section className="welcome" id="top">
-          <div>
-            <p className="eyebrow"><span className="live-dot" /> Studio 01 · Los Angeles</p>
-            <h1>Good evening, director.</h1>
-          </div>
-          <div className="health"><span>Workflow progress</span><strong>64</strong><Gauge /></div>
-        </section>
-
-        <section className="production-grid" id="slate">
-          <article className="feature-card">
-            <div className="feature-atmosphere" aria-hidden="true">
-              <span className="flare main-flare" /><span className="flare pin-flare" />
-              <span className="frame-line line-one" /><span className="frame-line line-two" />
-            </div>
-            <div className="feature-topline">
-              <span className="status-pill"><Flame /> In production</span>
-              <span className="episode-code">OW–001 / VERTICAL · 9:16</span>
-            </div>
-            <div className="feature-copy">
-              <p className="kicker">Featured production</p>
-              <h2>Dead Air</h2>
-              <p>
-                On the final night at a condemned coastal radio station, a rookie engineer
-                hears tomorrow&apos;s emergency broadcast—and her own voice delivering it.
-              </p>
-              <div className="feature-meta">
-                <span><Clock3 /> 8 × 90 sec</span><span><Film /> Coastal mystery</span>
-                <span><AudioLines /> English</span>
-              </div>
-            </div>
-            <div className="feature-footer">
-              <Link className="watch-action" href="/watch/dead-air"><CirclePlay /> Explore pilot animatic</Link>
-              <p><span>19</span> authored shot specifications</p>
-            </div>
-          </article>
-
-          <aside className="brief-card" id="brief">
-            <div>
-              <p className="kicker">New production</p>
-              <h2>From spark<br />to screen.</h2>
-              <p className="brief-intro">
-                Capture a production brief now. With a configured model provider, the executive
-                producer can pressure-test it into an approval-ready greenlight memo.
-              </p>
-            </div>
+      <section className="bill">
+        <div className="billing"><i/> OpenWood original</div>
+        <h1>Dead Air</h1>
+        <div className="facts">Mystery thriller <b/> 1m 32s <b/> Pilot animatic <span>TV-14</span></div>
+        <p>Twelve minutes before a bridge collapses, Mara hears the emergency broadcast. The voice on the radio is hers.</p>
+        <div className="tickets">
+          <Link href={`/watch/dead-air?t=${resume}`}><Play fill="currentColor"/>{resume ? 'Resume ' + clock(resume) : 'Watch pilot'}</Link>
+          <Link href="/productions/prj_dead_air"><Clapperboard/>Production room</Link>
+        </div>
+      </section>
+      <section id="scenes">
+        <div className="reel-title"><h2>Scenes</h2><span>Episode 01 &nbsp; / &nbsp; 11:59</span>
+          <button onClick={() => slide(-1)} aria-label="Previous scenes"><ChevronLeft/></button>
+          <button onClick={() => slide(1)} aria-label="Next scenes"><ChevronRight/></button>
+        </div>
+        <div className="reel" ref={strip}>
+          {pilotBeats.map(({at,duration},i) => <Link key={at} href={`/watch/dead-air?t=${at}`}>
+            <div style={{backgroundImage: `url(/scene-${i}.webp)`}}><Play fill="white"/><time>{clock(at)}</time>
+            {resume >= at && resume < at + duration && resume > 0 && <i style={{width: (resume-at)/duration*100+'%'}}/>}</div>
+            <span>0{i+1}</span>{scenes[i]}
+          </Link>)}
+        </div>
+      </section>
+      <dialog ref={dialog} aria-labelledby="new-title">
+        <div className="brief-card">
+          <button className="dismiss" aria-label="Close" onClick={() => dialog.current?.close()}><X/></button>
+          <h2 id="new-title">New production</h2>
             <form className="brief-form" onSubmit={createProduction}>
               <label htmlFor="premise">What should we make?</label>
               <div className="brief-input-wrap">
@@ -182,7 +146,7 @@ export default function Home() {
                   <label><span>Rating</span><select name="contentRating" defaultValue="TV-14"><option>TV-PG</option><option>TV-14</option><option>TV-MA</option></select></label>
                 </div>
                 <label className="boundaries-label"><span>Hard boundaries</span><input name="boundaries" placeholder="No graphic violence; original voices only" /></label>
-                <button type="submit" disabled={submitting}><Sparkles /> {submitting ? 'Building packet…' : 'Develop'}</button>
+                <button type="submit" disabled={submitting}><Plus /> {submitting ? 'Building packet…' : 'Create production'}</button>
               </div>
               <output className="form-message" aria-live="polite">{formMessage}</output>
             </form>
@@ -191,33 +155,15 @@ export default function Home() {
               <button type="button" onClick={() => setPremise('Inside one stalled elevator, six strangers receive a text saying only five of them will leave.')}>One location</button>
               <button type="button" onClick={() => setPremise('A night-shift paramedic realizes every voicemail she deletes changes the patient waiting at her next call.')}>90-second pilot</button>
             </div>
-            <p className="brief-note"><Aperture /> Creative control stays with you at every gate.</p>
-          </aside>
-        </section>
-
-        <section className="pipeline-section" aria-labelledby="pipeline-heading">
+        </div>
+      </dialog>
+        <section className="slate-section" id="slate" aria-labelledby="slate-heading">
           <div className="section-heading">
-            <div><p className="kicker">The production line</p><h2 id="pipeline-heading">Today in the studio</h2></div>
-            <Link href="/productions/prj_dead_air">Open production board <ChevronRight /></Link>
-          </div>
-          <div className="pipeline-grid" id="pipeline">
-            {stages.map((stage, index) => (
-              <article className={`stage-card stage-${stage.state}`} key={stage.label}>
-                <span className="stage-number">0{index + 1}</span>
-                <div><p>{stage.label}</p><small>{stage.detail}</small></div>
-                <span className="stage-state">{stage.state}</span>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="slate-section" aria-labelledby="slate-heading">
-          <div className="section-heading">
-            <div><p className="kicker">Current slate</p><h2 id="slate-heading">Productions with a pulse</h2></div>
+            <div><p className="kicker">Current slate</p><h2 id="slate-heading">My studio</h2></div>
             <span className="count-mark">{projects.length || 1} active</span>
           </div>
           <div className="slate-list">
-            {(projects.length ? projects : [{ id: 'prj_dead_air', title: 'Dead Air', state: 'PRODUCING', progress: 64, aspectRatio: '9:16', updatedAt: '2026-09-01T19:20:00.000Z' } as ProjectRecord]).slice(0, 4).map((project) => (
+            {(projects.length ? projects : [{ id: 'prj_dead_air', title: 'Dead Air', state: 'PRODUCING', progress: 64, aspectRatio: '9:16', updatedAt: '2026-09-01T19:20:00.000Z' } as ProjectRecord]).map((project) => (
               <Link className="slate-row" href={`/productions/${project.id}`} key={project.id}>
                 <span className="slate-index">{String(projects.findIndex((item) => item.id === project.id) + 1 || 1).padStart(2, '0')}</span>
                 <span><strong>{project.title}</strong><small>{project.aspectRatio} · {project.state.replaceAll('_', ' ')}</small></span>
@@ -228,45 +174,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="lower-grid" id="agents">
-          <article className="ensemble-card">
-            <div className="section-heading compact">
-              <div><p className="kicker">Resident company</p><h2>Your creative ensemble</h2></div>
-              <span className="count-mark">15 agents</span>
-            </div>
-            <div className="agent-list">
-              {agents.map((agent) => (
-                <div className="agent-row" key={agent.name}>
-                  <span className="agent-avatar" style={{ background: agent.color }}>{agent.initials}</span>
-                  <span><strong>{agent.name}</strong><small>{agent.role}</small></span>
-                  <span className="agent-ready">Ready</span>
-                </div>
-              ))}
-            </div>
-          </article>
-
-          <article className="screening-card" id="theater">
-            <div className="screening-frame">
-              <span className="screening-grain" aria-hidden="true" />
-              <div className="screening-title"><p>Storyboard room · Pilot animatic</p><h2>“Whatever happens, don&apos;t let Elias answer.”</h2></div>
-              <Link className="screening-play" href="/watch/dead-air" aria-label="Play pilot animatic"><CirclePlay /></Link>
-              <span className="timecode">00:47 / 01:32</span>
-            </div>
-            <div className="screening-notes">
-              <p><MessageSquareText /> Story Door · shape Episode 2</p><p>Independent rough-cut score <strong>84</strong></p>
-            </div>
-          </article>
-
-          <article className="library-card" id="company">
-            <Library />
-            <p className="kicker">Story bible</p><h2>One canon.<br />Every department.</h2>
-            <p>Characters, locations, visual grammar, rights, and continuity stay in sync.</p>
-            <Link href="/productions/prj_dead_air">Open the production canon <ArrowUpRight /></Link>
-          </article>
-        </section>
-      </div>
-
-      <footer><span>OpenWood Studio System</span><span>Independent stories. Industrial craft.</span><span>Open source · Apache 2.0</span></footer>
+      <footer><span>OpenWood Studio</span><a href="https://github.com/mlmrx/OpenWood">GitHub ↗</a></footer>
     </main>
   );
 }
