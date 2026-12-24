@@ -381,16 +381,37 @@ export function ScreeningPlayer({ slug, title, logline, posterUrl, mediaUrl, asp
   }
 
   const pilot = mediaUrl === '/dead-air.mp4';
-  const subtitle = pilot ? cues.find(([a,b]) => currentTime >= Number(a) && currentTime < Number(b))?.[2] : activeChapter?.caption;
+  const [bufferedPilot, setBufferedPilot] = useState('');
   useEffect(() => {
     if (!pilot) return;
+    const controller = new AbortController();
+    let url = '';
+    fetch('/dead-air.mp4', { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error();
+        return response.blob();
+      })
+      .then(blob => {
+        if (controller.signal.aborted) return;
+        url = URL.createObjectURL(blob);
+        setBufferedPilot(url);
+      })
+      .catch(() => { if (!controller.signal.aborted) setBufferedPilot('/dead-air.mp4'); });
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [pilot]);
+  const subtitle = pilot ? cues.find(([a,b]) => currentTime >= Number(a) && currentTime < Number(b))?.[2] : activeChapter?.caption;
+  useEffect(() => {
+    if (!pilot || !bufferedPilot) return;
     const start = new URLSearchParams(window.location.search).get('t');
     const offset = start === null ? resumeAt() : Number(start);
     if (offset > 0 && offset < playbackDuration) {
       const frame = requestAnimationFrame(() => seek(offset));
       return () => cancelAnimationFrame(frame);
     }
-  }, [pilot, playbackDuration, seek]);
+  }, [pilot, bufferedPilot, playbackDuration, seek]);
 
   const second = Math.floor(currentTime);
   useEffect(() => {
@@ -425,7 +446,7 @@ export function ScreeningPlayer({ slug, title, logline, posterUrl, mediaUrl, asp
               <video
                 className="picture-video"
                 ref={videoRef}
-                src={mediaUrl}
+                src={pilot ? bufferedPilot || undefined : mediaUrl}
                 poster={posterUrl}
                 playsInline
                 preload="metadata"
@@ -442,7 +463,7 @@ export function ScreeningPlayer({ slug, title, logline, posterUrl, mediaUrl, asp
             {!mediaUrl ? <><div className={`picture-shade shade-${chapterIndex % 4}`} /><div className="chapter-slate"><span>{String(chapterIndex + 1).padStart(2, '0')}</span><p>{activeChapter?.label ?? 'Private screening'}</p></div></> : null}
             {mediaError ? <div className="media-error" role="alert"><AlertTriangle /><strong>Master playback unavailable</strong><span>{mediaError}</span></div> : null}
             {captions && subtitle ? <p className="screen-caption">{subtitle}</p> : null}
-            {!playing && currentTime < playbackDuration && (currentTime === 0 || pilot) ? <button className="center-play" onClick={play} aria-label="Begin screening"><CirclePlay /><span>{currentTime ? 'Play from ' + timecode(currentTime).slice(3,8) : 'Begin screening'}</span></button> : null}
+            {!playing && currentTime < playbackDuration && (currentTime === 0 || pilot) ? <button className="center-play" disabled={pilot && !bufferedPilot} onClick={play} aria-label="Begin screening"><CirclePlay /><span>{pilot && !bufferedPilot ? 'Loading film…' : currentTime ? 'Play from ' + timecode(currentTime).slice(3,8) : 'Begin screening'}</span></button> : null}
             {!playing && currentTime >= playbackDuration ? <button className="center-play" onClick={() => { seek(0); play(); }} aria-label="Replay screening"><RotateCcw /><span>Replay screening</span></button> : null}
             <div className={`player-controls ${controlsVisible || !playing ? 'visible' : ''}`}>
               <input aria-label="Screening position" type="range" min="0" max={playbackDuration} step="0.04" value={currentTime} onChange={(event) => seek(Number(event.target.value))} />
